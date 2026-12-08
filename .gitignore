@@ -1,0 +1,11 @@
+# macOS
+.DS_Store
+
+# Jupyter / R
+.ipynb_checkpoints/
+.Rhistory
+.RData
+.Rproj.user/
+
+# Editor
+.vscode/
