@@ -2081,3 +2081,149 @@ The plan's results section says the merged CSV is the source for every count and
 **Claude (pasted):**
 
 I created the file as `ai_chat_history.md`.
+
+---
+
+### 44
+**Student:**
+> help me commit this to github
+>
+> https://github.com/kyleh1212/BIOM_Final_Project_Fall2026_KH.git
+
+**Claude (summary):** Put the repo URL into the README's clone command and confirmed no placeholders were left. Confirmed the short `.gitignore` was in use (it doesn't exclude `docs/`) and that the notebook had no errors; suggested one more Restart → Run All so the run numbers read in order. Gave the commands to push, what `git status` should list, what to do if it asks for a password (personal access token) or rejects the push (the GitHub repo was created with files), and how to test with a fresh `git clone` in CoCalc.
+
+---
+
+### 45
+**Student:**
+> new question, i copied that whole folder to keep a copy for running and debugging but i need to test the git clone and run part to see if it reproduces. They want it to read my data from the cocalc ~/home/user/P00_Final_Project_Data.
+>
+> If I already put my data in there can I just add a line in my setup block to copy the data from there to the newly created data folder by the ipynb for minimal work?
+
+**Claude (summary):** Copying works, but reading the file in place is simpler: set `data_dir` to `~/P00_Final_Project_Data` if that folder exists, otherwise `"data"`, then check that the file exists and print which location was used. Also gave the copy version. Noted that CoCalc's home is `/home/user`, so the folder is probably `~/P00_Final_Project_Data`, not `~/home/user/P00_Final_Project_Data`.
+
+---
+
+### 46
+**Student:**
+> read in place is fine so please edit the readme and step 1 for me (in the non copy folder)
+
+**Claude (summary):** Edited the README (the data table, a new "How to reproduce" step about the data location, and the Setup step in the pipeline summary) and step 1 of `implementation_plan.md`, and added a decision log entry for reading in place instead of copying. Noted that the notebook's setup cell still needed the new code.
+
+---
+
+### 47
+**Student:**
+> like this?
+>
+> ```r
+> # Project folders (created if missing)
+> # Raw data: read from the CoCalc course data folder if it exists,
+> # otherwise use the copy committed in this repo's data/ folder
+> cocalc_data_dir <- path.expand("~/P00_Final_Project_Data")
+> data_dir <- if (dir.exists(cocalc_data_dir)) cocalc_data_dir else "data"
+>
+> stopifnot(file.exists(file.path(data_dir, "GSE286332_all_sample_rawdata.txt")))
+> cat("Reading data from:", normalizePath(data_dir), "\n")
+>
+> results_dir <- "results"
+> fig_dir     <- "figures"
+> for (d in c(data_dir, results_dir, fig_dir)) {
+>   dir.create(d, showWarnings = FALSE, recursive = TRUE)
+> }
+> ```
+
+**Claude (summary):** Yes. Suggested taking `data_dir` out of the folder-creation loop, since the `stopifnot()` already requires the data folder to exist, and moving the "Project folders" comment down to the output folders. Explained what the printed path should be on the Mac and in CoCalc.
+
+---
+
+### 48
+**Student:**
+> okay so im good to push now to test
+
+**Claude (summary):** Confirmed the setup cell printed the local `data/` path, all 14 code cells ran in order with no errors, and the README and plan matched. Gave the full `git init` … `git push` commands, the CoCalc `git clone` command, and three things to check after Run All in CoCalc: the data path printed, the display item saved, and the Venn numbers matched.
+
+---
+
+### 49
+**Student:**
+> ```
+> Installing package into ‘/usr/local/lib/R/site-library’
+> (as ‘lib’ is unspecified)
+>
+> Warning message in install.packages(missing_cran):
+> “'lib = "/usr/local/lib/R/site-library"' is not writable”
+> Error in install.packages(missing_cran): unable to install packages
+> Traceback:
+> 1. stop("unable to install packages")
+> 2. .handleSimpleError(function (cnd) 
+>  . {
+>  .     watcher$capture_plot_and_output()
+>  .     cnd <- sanitize_call(cnd)
+>  .     watcher$push(cnd)
+>  .     switch(on_error, continue = invokeRestart("eval_continue"), 
+>  .         stop = invokeRestart("eval_stop"), error = NULL)
+>  . }, "unable to install packages", base::quote(install.packages(missing_cran)))
+> ```
+
+**Claude (summary):** CoCalc's shared system library is read-only, so missing packages must go into the user's personal R library. Gave a new install cell that uses `R_LIBS_USER` (or `~/R/library`), creates it, puts it first in `.libPaths()`, and passes `lib = user_lib` to `install.packages()` and `BiocManager::install()`. Explained how to retest: push the change, then reclone in CoCalc, since the failed run left changed files in the old clone.
+
+**Claude (pasted):**
+
+CoCalc doesn't let you write to the shared system library (`/usr/local/lib/R/site-library`), so `install.packages()` has nowhere to put the missing packages. The fix is to install into your personal R library instead. Replace cell 0a with this:
+
+```r
+# ============================================================
+# 0a. Install any missing packages (runs only on a fresh setup)
+# ============================================================
+# Install into the user's personal R library, because shared system libraries
+# (e.g. on CoCalc) are often read-only
+user_lib <- path.expand(Sys.getenv("R_LIBS_USER"))
+if (user_lib == "") user_lib <- path.expand("~/R/library")
+dir.create(user_lib, recursive = TRUE, showWarnings = FALSE)
+.libPaths(c(user_lib, .libPaths()))   # check and install here first
+
+# Bioconductor and CRAN packages install differently, so keep two lists
+bioc_pkgs <- c("DESeq2", "edgeR", "limma")
+cran_pkgs <- c("ggrepel", "dplyr", "tidyr", "ggplot2", "ggVennDiagram", "patchwork", "gridExtra")
+
+# requireNamespace() returns TRUE if a package is installed, without loading it
+is_missing <- function(pkgs) pkgs[!vapply(pkgs, requireNamespace,
+                                          logical(1), quietly = TRUE)]
+
+missing_cran <- is_missing(cran_pkgs)
+if (length(missing_cran) > 0) install.packages(missing_cran, lib = user_lib)
+
+missing_bioc <- is_missing(bioc_pkgs)
+if (length(missing_bioc) > 0) {
+  if (!requireNamespace("BiocManager", quietly = TRUE)) install.packages("BiocManager", lib = user_lib)
+  # update = FALSE: don't upgrade packages the user already has
+  BiocManager::install(missing_bioc, lib = user_lib, update = FALSE, ask = FALSE)
+}
+```
+
+Here's what changed from your current cell:
+
+- `R_LIBS_USER` is R's standard personal-library path, such as `~/R/x86_64-pc-linux-gnu-library/4.5`. If it isn't set, the cell falls back to `~/R/library`. Either way, the folder is in your own home, so you can write to it.
+- `.libPaths(c(user_lib, ...))` makes R look there too, so the check, the installs and your `library()` calls in the next cell all find the new packages in the same session.
+- Packages CoCalc already has are still found in the system library and skipped. Only the missing ones get installed.
+
+On your Mac nothing changes in practice, since your packages are already installed.
+
+**To test the fix:**
+
+1. Change the cell in your local copy, then commit and push:
+   ```bash
+   git add HT_DEG_method_comparison.ipynb
+   git commit -m "Install missing packages to user library (CoCalc system library is read-only)"
+   git push
+   ```
+2. In CoCalc, start from a fresh clone. The failed run left changed files in the old clone, which would make `git pull` complain.
+   ```bash
+   cd ~
+   rm -rf BIOM_Final_Project_Fall2026_KH
+   git clone https://github.com/kyleh1212/BIOM_Final_Project_Fall2026_KH.git
+   ```
+3. Restart → Run All. If CoCalc is missing DESeq2 or edgeR, the first run can take 10+ minutes while they compile. A wall of install output is normal.
+
+If you'd rather confirm the fix before pushing, you can paste the new cell straight into the CoCalc notebook and run it there first.

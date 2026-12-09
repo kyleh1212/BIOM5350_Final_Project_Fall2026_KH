@@ -81,7 +81,7 @@ The notebook is committed **with its outputs**, so graders can see the QC plots 
 - The original GEO count file is committed to `data/` **unmodified**. All cleaning, such as dropping the TPM and FPKM columns, happens in code. The README records the GEO source link and the download date.
 - Thresholds are defined once at the top of the notebook.
 - `set.seed()` is set at the top. None of the three DE methods uses randomness, so it is good practice rather than a requirement.
-- The setup cell installs only missing packages, so a fresh clone runs without manual setup, and installed packages are never upgraded.
+- The setup cell installs only missing packages, so a fresh clone runs without manual setup, and installed packages are never upgraded. Missing packages are installed into the user's personal R library (`R_LIBS_USER`, or `~/R/library`), because CoCalc's shared system library is read-only.
 - `sessionInfo()` after the display item records exact package versions.
 - The notebook must run in CoCalc (R 4.5.2), the course's grading environment, and reproduce the display item there. It was developed locally with R 4.6.1, so it is tested in CoCalc from a fresh clone of the repo before submission.
 
@@ -103,11 +103,14 @@ docs/
 
 | | DESeq2 | edgeR | limma-voom |
 |---|---|---|---|
-| Significant DEGs | 2,717 | 2,666 | 2,681 |
+| Significant DEGs | 2,717 | 2,674 | 2,681 |
 
-- Called by all three methods: **2,413**
-- DESeq2 + edgeR only: 212 · DESeq2 + limma only: 38 · edgeR + limma only: 15
-- DESeq2 only: 54 · edgeR only: 26 · limma only: 215
+- Called by all three methods: **2,414**
+- DESeq2 + edgeR only: 214 · DESeq2 + limma only: 37 · edgeR + limma only: 19
+- DESeq2 only: 52 · edgeR only: 27 · limma only: 211
+- Pairwise Jaccard overlap: DESeq2–edgeR 0.951 · DESeq2–limma 0.832 · edgeR–limma 0.833
+
+These are from the CoCalc run (R 4.5.2; DESeq2 1.50.2, edgeR 4.8.2, limma 3.66.0), the grading environment and the run reported in the write-up. Run locally (R 4.6.1; edgeR 5.0.0, limma 4.0.0, DESeq2 1.54.0), edgeR called 2,666 genes and the overlaps shifted slightly (all three: 2,413); DESeq2 and limma-voom totals were identical.
 
 ## 9. Limitations to discuss
 
@@ -116,6 +119,7 @@ docs/
 - All patients have PTC, so the contrast is HT effect in a PTC background, not HT vs healthy thyroid.
 - There is no ground truth. Agreement between methods means a result is robust, not that it is correct. Agreement with the source paper is partly expected for DESeq2, because the authors used it.
 - Unshrunken fold changes (D8) can be extreme for low-count genes.
+- Package versions affect borderline calls: the same code and data gave 2,674 edgeR DEGs with edgeR 4.8.2 (CoCalc) and 2,666 with edgeR 5.0.0 (local).
 
 ## 10. Decision log / notes
 
@@ -130,4 +134,6 @@ docs/
 - 2026-12-08: Display item finalized (D10, D11): Venn + borderline table side by side. Tried bold, then red text, to mark passing or failing values. Both were too busy, so switched to highlighting only the rows discussed in the text. Bold panel tags, DEG counts under the set names. Limma label kept on one line so it doesn't overlap its circle.
 - 2026-12-08: Decided not to save QC plots or per-method tables as files; they stay as notebook output. Only the merged table and the display item are saved.
 - 2026-12-08: Pre-submission check. Fixed the filtering cell to use `counts_matrix` (it had relied on an old `counts` object left in memory). Jaccard overlap now refers to the sets by position, because the Venn labels rename them. Restarted and reran the whole notebook. Added `.gitignore`, corrected the README and this plan to match the notebook (QC steps, `voomLmFit`, cell order), and added the source-study citation. Target environment for grading: CoCalc, R 4.5.2.
+- 2026-12-08: CoCalc test from a fresh clone ran start to finish and read the data from `~/P00_Final_Project_Data`. edgeR results differed slightly from the local run (2,674 vs 2,666 DEGs) because CoCalc has edgeR 4.8.2 and the local machine edgeR 5.0.0; edgeR 5.0 requires R 4.6, so it can't be installed on CoCalc's R 4.5.2. Decided to report the CoCalc run as the official results (committed notebook outputs, figure and merged table) and to update the README, this plan and the write-up to match.
 - 2026-12-08: The setup cell now reads the count file in place from the CoCalc course data folder (`~/P00_Final_Project_Data/`) when it exists, as the submission instructions require, and falls back to the committed `data/` copy elsewhere. Chose reading in place over copying the file, to avoid keeping two copies.
+- 2026-12-08: First CoCalc test from a fresh clone failed at package installation: CoCalc's system library (`/usr/local/lib/R/site-library`) is not writable. Changed the install cell to install missing packages into the user's personal R library and add it to `.libPaths()`.

@@ -55,7 +55,8 @@ The supplementary file contains raw read counts, TPM and FPKM for each sample, p
    ```
 2. Open `HT_DEG_method_comparison.ipynb` with the R kernel (in CoCalc, clone the repo from a CoCalc terminal and open the notebook there). The working directory must be the repository root, so the relative paths to `data/`, `results/` and `figures/` resolve.
 3. Check the data location. The setup cell reads `GSE286332_all_sample_rawdata.txt` from `~/P00_Final_Project_Data/` (the course's CoCalc data folder) if that folder exists, and otherwise from the copy committed in `data/`. It stops with an error if the file isn't found, and prints which location it used.
-4. Restart the kernel and run all cells from top to bottom. The first cell installs any missing packages automatically (CRAN and Bioconductor) and skips packages that are already installed, so the first run on a fresh machine can take several minutes.
+4. Restart the kernel and run all cells from top to bottom. The first cell installs any missing packages automatically (CRAN and Bioconductor) and skips packages that are already installed. Missing packages go into your personal R library (`R_LIBS_USER`, or `~/R/library` if that isn't set), because shared system libraries such as CoCalc's are read-only. The first run on a fresh machine can take 10+ minutes if DESeq2 or edgeR need to be installed.
+5. **The display item of merit is saved to `figures/display_item_venn_table.png`** (section 7 of the notebook). It is also shown inline in the notebook. This is the figure in the write-up.
 
 The notebook is committed with its outputs, so the QC plots, printed summaries and gene tables can be viewed on GitHub without rerunning anything. Only the merged results table and the display item are saved as files.
 
@@ -84,14 +85,18 @@ The notebook runs these steps in order:
 
 ## Key results
 
+From the CoCalc run (R 4.5.2; DESeq2 1.50.2, edgeR 4.8.2, limma 3.66.0), which is the run reported in the write-up.
+
 | Method | Significant DEGs |
 |---|---|
 | DESeq2 | 2,717 |
-| edgeR | 2,666 |
+| edgeR | 2,674 |
 | limma-voom | 2,681 |
-| **All three** | **2,413** |
+| **All three** | **2,414** |
 
-DESeq2 and edgeR share 212 genes that limma-voom does not call, while limma-voom calls 215 genes that neither other method calls. This supports the hypothesis that the two negative binomial methods agree most closely. See the write-up for interpretation.
+DESeq2 and edgeR share 214 genes that limma-voom does not call, while limma-voom calls 211 genes that neither other method calls. Pairwise Jaccard overlap is 0.951 for DESeq2–edgeR, 0.832 for DESeq2–limma-voom and 0.833 for edgeR–limma-voom. This supports the hypothesis that the two negative binomial methods agree most closely. See the write-up for interpretation.
+
+**Package versions matter:** run locally with R 4.6.1 (edgeR 5.0.0, limma 4.0.0, DESeq2 1.54.0), the same code gives identical DESeq2 and limma-voom totals but 2,666 edgeR DEGs, because a few genes near the cutoffs change calls between edgeR releases. The numbers above, the committed notebook outputs and the saved figure all come from the CoCalc run.
 
 ## AI use
 
