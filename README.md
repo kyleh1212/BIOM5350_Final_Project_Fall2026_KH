@@ -50,8 +50,8 @@ The supplementary file contains raw read counts, TPM and FPKM for each sample, p
 **Steps**
 1. Clone the repository:
    ```bash
-   git clone https://github.com/kyleh1212/BIOM_Final_Project_Fall2026_KH.git
-   cd BIOM_Final_Project_Fall2026_KH
+   git clone https://github.com/kyleh1212/BIOM5350_Final_Project_Fall2026_KH.git
+   cd BIOM5350_Final_Project_Fall2026_KH
    ```
 2. Open `HT_DEG_method_comparison.ipynb` with the R kernel (in CoCalc, clone the repo from a CoCalc terminal and open the notebook there). The working directory must be the repository root, so the relative paths to `data/`, `results/` and `figures/` resolve.
 3. Check the data location. The setup cell reads `GSE286332_all_sample_rawdata.txt` from `~/P00_Final_Project_Data/` (the course's CoCalc data folder) if that folder exists, and otherwise from the copy committed in `data/`. It stops with an error if the file isn't found, and prints which location it used.
